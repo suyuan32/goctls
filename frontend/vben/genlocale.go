@@ -18,15 +18,13 @@ package vben
 import (
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/iancoleman/strcase"
 
 	"github.com/suyuan32/goctls/api/spec"
-	"github.com/suyuan32/goctls/util"
-	"github.com/suyuan32/goctls/util/pathx"
+	"github.com/suyuan32/goctls/frontend/internal/locale"
 )
 
 func genLocale(g *GenContext) error {
@@ -77,61 +75,8 @@ func genLocale(g *GenContext) error {
 		}
 	}
 
-	if !pathx.FileExists(enLocaleFileName) {
-		if err := util.With("localeTpl").Parse(localeTpl).SaveTo(map[string]any{
-			"localeData": localeEnData.String(),
-		},
-			enLocaleFileName, false); err != nil {
-			return err
-		}
-	} else {
-		file, err := os.ReadFile(enLocaleFileName)
-		if err != nil {
-			return err
-		}
-
-		data := string(file)
-
-		if !strings.Contains(data, strings.ToLower(g.ModelName)+":") {
-			data = data[:len(data)-3] + localeEnData.String() + data[len(data)-3:]
-		} else if g.Overwrite {
-			begin, end := FindBeginEndOfLocaleField(data, strings.ToLower(g.ModelName))
-			data = data[:begin-2] + localeEnData.String() + data[end+1:]
-		}
-
-		err = os.WriteFile(enLocaleFileName, []byte(data), os.ModePerm)
-		if err != nil {
-			return err
-		}
-	}
-
-	if !pathx.FileExists(zhLocaleFileName) {
-		if err := util.With("localeTpl").Parse(localeTpl).SaveTo(map[string]any{
-			"localeData": localeZhData.String(),
-		},
-			zhLocaleFileName, false); err != nil {
-			return err
-		}
-	} else {
-		file, err := os.ReadFile(zhLocaleFileName)
-		if err != nil {
-			return err
-		}
-
-		data := string(file)
-
-		if !strings.Contains(data, strings.ToLower(g.ModelName)+":") {
-			data = data[:len(data)-3] + localeZhData.String() + data[len(data)-3:]
-		} else if g.Overwrite {
-			begin, end := FindBeginEndOfLocaleField(data, strings.ToLower(g.ModelName))
-			data = data[:begin-2] + localeZhData.String() + data[end+1:]
-		}
-
-		err = os.WriteFile(zhLocaleFileName, []byte(data), os.ModePerm)
-		if err != nil {
-			return err
-		}
-	}
-
-	return nil
+	return locale.Write(localeTpl, strcase.ToLowerCamel(g.ModelName), g.Overwrite, map[string]string{
+		enLocaleFileName: localeEnData.String(),
+		zhLocaleFileName: localeZhData.String(),
+	})
 }
