@@ -121,4 +121,5 @@ func init() {
 		project.Cmd)
 	rootCmd.Command.AddCommand(cobracompletefig.CreateCompletionSpecCommand())
 	rootCmd.MustInit()
+	rootCmd.Command.AddCommand(entCommand())
 }
